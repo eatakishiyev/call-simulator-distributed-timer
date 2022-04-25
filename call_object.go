@@ -46,7 +46,7 @@ func scheduleAcrTimer(duration int, callObject *CallObject) *time.Timer {
 	defer callObject.mutex.Unlock()
 
 	callObject.ApplyChargingStartTime = time.Now().UnixMilli()
-	callObject.ACRTimer = time.AfterFunc(time.Duration(duration)*time.Second, func() {
+	callObject.ACRTimer = time.AfterFunc(time.Duration(duration)*time.Millisecond, func() {
 		var now = time.Now().UnixMilli()
 		var usage = (now - callObject.ApplyChargingStartTime) / 100
 		var chunkExitedMessage = ChunkExitedMessage{DialogId: callObject.DialogId, Usage: int(usage), EventTimeStamp: now}
@@ -61,7 +61,13 @@ func scheduleDisconnectTimer(initialMessage *InitialMessage, callObject *CallObj
 
 	callObject.CallDurationTimer = time.AfterFunc(time.Duration(initialMessage.TotalCallDurationSeconds)*time.Second,
 		func() {
-			var callReleaseMessage = CallReleaseMessage{DialogId: callObject.DialogId}
+			var now = time.Now().UnixMilli()
+			var usage = (now - initialMessage.CallStartTime) / 100
+			var callReleaseMessage = CallReleaseMessage{
+				CallStartTime: initialMessage.CallStartTime,
+				DialogId:      callObject.DialogId,
+				TotalUsage:    usage,
+			}
 			writeDisconnect(callReleaseMessage)
 			releaseCall(callObject.DialogId)
 		})
