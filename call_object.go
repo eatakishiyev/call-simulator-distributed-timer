@@ -25,9 +25,11 @@ func scheduleAnswerTimer(initialMessage *InitialMessage, callObject *CallObject)
 
 	callObject.AnswerTimer = time.AfterFunc(time.Duration(initialMessage.AnswerAfterSeconds)*time.Second,
 		func() {
+			initialMessage.CallAnsweredTime = time.Now().UnixMilli()
 			var answerMessage = &AnswerMessage{DialogId: initialMessage.DialogId}
 			writeAnswer(answerMessage)
 			scheduleAcrTimer(initialMessage.ChunkDurationInSeconds, callObject)
+			scheduleDisconnectTimer(initialMessage, callObject)
 		})
 	return callObject.AnswerTimer
 }
@@ -62,30 +64,35 @@ func scheduleDisconnectTimer(initialMessage *InitialMessage, callObject *CallObj
 	callObject.CallDurationTimer = time.AfterFunc(time.Duration(initialMessage.TotalCallDurationSeconds)*time.Second,
 		func() {
 			var now = time.Now().UnixMilli()
-			var usage = (now - initialMessage.CallStartTime) / 100
+			var usage = (now - initialMessage.CallAnsweredTime) / 100
 			var callReleaseMessage = CallReleaseMessage{
 				CallStartTime: initialMessage.CallStartTime,
 				DialogId:      callObject.DialogId,
 				TotalUsage:    usage,
 			}
 			writeDisconnect(callReleaseMessage)
-			releaseCall(callObject.DialogId)
+			releaseCall(callObject)
 		})
 	return callObject.CallDurationTimer
 }
 
-func releaseCall(dialogId int64) {
+func releaseCallDialogId(dialogId int64) {
 	mutex.Lock()
 	defer mutex.Unlock()
 
 	callObject, f := tasks[dialogId]
 	if f {
-		callObject.mutex.Lock()
-		defer callObject.mutex.Unlock()
-
-		callObject.AnswerTimer.Stop()
-		callObject.CallDurationTimer.Stop()
-		callObject.ACRTimer.Stop()
-		delete(tasks, dialogId)
+		releaseCall(callObject)
 	}
+}
+
+func releaseCall(callObject *CallObject) {
+	callObject.mutex.Lock()
+	defer callObject.mutex.Unlock()
+
+	callObject.AnswerTimer.Stop()
+	callObject.CallDurationTimer.Stop()
+	callObject.ACRTimer.Stop()
+	delete(tasks, callObject.DialogId)
+
 }

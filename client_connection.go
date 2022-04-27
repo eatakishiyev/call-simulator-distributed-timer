@@ -166,7 +166,6 @@ func processInitialMessage(message *kafka.Message) {
 	callObject := NewCallObject(initialMessage.DialogId)
 
 	scheduleAnswerTimer(&initialMessage, callObject)
-	scheduleDisconnectTimer(&initialMessage, callObject)
 
 	mutex.Lock()
 	defer mutex.Unlock()
@@ -189,5 +188,5 @@ func processCallReleaseMessage(message *kafka.Message) {
 		fmt.Printf("Error occurred during handle release call")
 	}
 
-	releaseCall(releaseCallMessage.DialogId)
+	releaseCallDialogId(releaseCallMessage.DialogId)
 }

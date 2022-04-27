@@ -6,6 +6,7 @@ type InitialMessage struct {
 	AnswerAfterSeconds       int   `json:"answerAfterSeconds"`
 	TotalCallDurationSeconds int   `json:"totalCallDurationSeconds"`
 	ChunkDurationInSeconds   int   `json:"chunkDurationInSeconds"`
+	CallAnsweredTime         int64 `json:"callAnsweredTime"`
 }
 
 type NextChunkMessage struct {
