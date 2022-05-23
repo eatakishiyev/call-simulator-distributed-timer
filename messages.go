@@ -2,10 +2,10 @@ package main
 
 type InitialMessage struct {
 	DialogId                 int64 `json:"dialogId"`
-	CallStartTime            int64 `json:"callStartTime"`
 	AnswerAfterSeconds       int   `json:"answerAfterSeconds"`
 	TotalCallDurationSeconds int   `json:"totalCallDurationSeconds"`
 	ChunkDurationInSeconds   int   `json:"chunkDurationInSeconds"`
+	CallStartTime            int64 `json:"callStartTime"`
 	CallAnsweredTime         int64 `json:"callAnsweredTime"`
 }
 
@@ -15,10 +15,8 @@ type NextChunkMessage struct {
 }
 
 type CallReleaseMessage struct {
-	CallStartTime int64 `json:"callStartTime"`
-	CallEndTime   int64 `json:"callEndTime"`
-	DialogId      int64 `json:"dialogId"`
-	TotalUsage    int64 `json:"totalUsage"`
+	DialogId   int64 `json:"dialogId"`
+	TotalUsage int64 `json:"totalUsage"`
 }
 
 type ChunkExitedMessage struct {

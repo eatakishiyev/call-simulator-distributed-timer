@@ -7,6 +7,7 @@ import (
 	"go.etcd.io/etcd/pkg/netutil"
 	"os"
 	"sync"
+	"time"
 )
 
 var tasks = make(map[int64]*CallObject)
@@ -16,7 +17,7 @@ var acrProducer *kafka.Producer
 var answerProducer *kafka.Producer
 
 var (
-	bootstrapServer = "192.168.1.104:9092"
+	bootstrapServer = "10.220.12.21:9092"
 	acrTopic        = "chunk_exited_topic"
 	disconnectTopic = "call_release_topic"
 	answerTopic     = "call_answer_topic"
@@ -157,7 +158,7 @@ func processMessage(message *kafka.Message) {
 }
 
 func processInitialMessage(message *kafka.Message) {
-	initialMessage := InitialMessage{}
+	initialMessage := InitialMessage{CallStartTime: time.Now().UnixMilli()}
 	err := json.Unmarshal(message.Value, &initialMessage)
 	if err != nil {
 		fmt.Printf("Error occurred during handle initial message")
@@ -166,6 +167,7 @@ func processInitialMessage(message *kafka.Message) {
 	callObject := NewCallObject(initialMessage.DialogId)
 
 	scheduleAnswerTimer(&initialMessage, callObject)
+	//	scheduleDisconnectTimer(&initialMessage, callObject)
 
 	mutex.Lock()
 	defer mutex.Unlock()
@@ -187,6 +189,6 @@ func processCallReleaseMessage(message *kafka.Message) {
 	if err != nil {
 		fmt.Printf("Error occurred during handle release call")
 	}
-
-	releaseCallDialogId(releaseCallMessage.DialogId)
+	fmt.Printf("Release call message received for dialog = %s", releaseCallMessage.DialogId)
+	releaseCallByDialogId(releaseCallMessage.DialogId)
 }

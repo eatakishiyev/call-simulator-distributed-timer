@@ -1,6 +1,7 @@
 package main
 
 import (
+	"fmt"
 	"sync"
 	"time"
 )
@@ -65,22 +66,18 @@ func scheduleDisconnectTimer(initialMessage *InitialMessage, callObject *CallObj
 		func() {
 			var now = time.Now().UnixMilli()
 			var usage = (now - initialMessage.CallAnsweredTime) / 100
-			var callReleaseMessage = CallReleaseMessage{
-				CallStartTime: initialMessage.CallStartTime,
-				DialogId:      callObject.DialogId,
-				TotalUsage:    usage,
-			}
+			var callReleaseMessage = CallReleaseMessage{DialogId: callObject.DialogId, TotalUsage: usage}
 			writeDisconnect(callReleaseMessage)
 			releaseCall(callObject)
 		})
 	return callObject.CallDurationTimer
 }
 
-func releaseCallDialogId(dialogId int64) {
+func releaseCallByDialogId(dialogId int64) {
 	mutex.Lock()
 	defer mutex.Unlock()
 
-	callObject, f := tasks[dialogId]
+	var callObject, f = tasks[dialogId]
 	if f {
 		releaseCall(callObject)
 	}
@@ -90,9 +87,19 @@ func releaseCall(callObject *CallObject) {
 	callObject.mutex.Lock()
 	defer callObject.mutex.Unlock()
 
-	callObject.AnswerTimer.Stop()
-	callObject.CallDurationTimer.Stop()
-	callObject.ACRTimer.Stop()
+	fmt.Printf("AnswerTimer=%v\n", callObject.AnswerTimer)
+	fmt.Printf("CalldurationTimer=%v\n", callObject.CallDurationTimer)
+	fmt.Printf("ACRTimer=%v\n", callObject.ACRTimer)
+	if callObject.AnswerTimer != nil {
+		callObject.AnswerTimer.Stop()
+	}
+	if callObject.CallDurationTimer != nil {
+		callObject.CallDurationTimer.Stop()
+	}
+	if callObject.ACRTimer != nil {
+		callObject.ACRTimer.Stop()
+	}
+	mutex.Lock()
+	defer mutex.Unlock()
 	delete(tasks, callObject.DialogId)
-
 }
