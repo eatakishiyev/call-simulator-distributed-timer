@@ -5,6 +5,8 @@ type InitialMessage struct {
 	AnswerAfterSeconds       int   `json:"answerAfterSeconds"`
 	TotalCallDurationSeconds int   `json:"totalCallDurationSeconds"`
 	ChunkDurationInSeconds   int   `json:"chunkDurationInSeconds"`
+	CallStartTime		 int64 `json:"callStartTime"`
+	CallAnsweredTime	 int64 `json:"callAnsweredTime"`
 }
 
 type NextChunkMessage struct {
@@ -14,7 +16,7 @@ type NextChunkMessage struct {
 
 type CallReleaseMessage struct {
 	DialogId   int64 `json:"dialogId"`
-	TotalUsage int   `json:"totalUsage"`
+	TotalUsage int64   `json:"totalUsage"`
 }
 
 type ChunkExitedMessage struct {
