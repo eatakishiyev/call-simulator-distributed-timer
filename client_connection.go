@@ -103,8 +103,8 @@ func writeAnswer(v interface{}) {
 
 func read() {
 	consumerConfig := kafka.ConfigMap{
-		"bootstrap.servers": bootstrapServer,
-		"group.id":          "scheduler_consumer",
+		"bootstrap.servers"	: bootstrapServer,
+		"group.id"	   	: "scheduler_consumer",
 	}
 	consumer, err := kafka.NewConsumer(&consumerConfig)
 	if err != nil {
@@ -118,7 +118,8 @@ func read() {
 	var run = true
 
 	for run == true {
-		ev := consumer.Poll(0)
+		ev := consumer.Poll(5)
+		//fmt.Printf("message consumed %s\n",ev)
 		switch e := ev.(type) {
 		case *kafka.Message:
 			processMessage(e)
@@ -126,6 +127,7 @@ func read() {
 			fmt.Fprintf(os.Stderr, "%% Error: %v\n", e)
 			run = false
 		default:
+			//fmt.Printf("error %s\n", run)
 		}
 	}
 }
@@ -144,6 +146,7 @@ func processMessage(message *kafka.Message) {
 	var value, result = findMessageHeader(messageTypeHeader, message)
 	if result {
 		var messageType = value[0]
+		fmt.Printf("scheduler_topic consumed %s\n", messageType)
 		switch messageType {
 		case 0:
 			processInitialMessage(message)
@@ -158,7 +161,7 @@ func processMessage(message *kafka.Message) {
 }
 
 func processInitialMessage(message *kafka.Message) {
-	initialMessage := InitialMessage{CallStartTime: time.Now().UnixMilli()}
+	initialMessage := InitialMessage{CallStartTime : time.Now().UnixMilli()}
 	err := json.Unmarshal(message.Value, &initialMessage)
 	if err != nil {
 		fmt.Printf("Error occurred during handle initial message")
@@ -167,7 +170,7 @@ func processInitialMessage(message *kafka.Message) {
 	callObject := NewCallObject(initialMessage.DialogId)
 
 	scheduleAnswerTimer(&initialMessage, callObject)
-	//	scheduleDisconnectTimer(&initialMessage, callObject)
+//	scheduleDisconnectTimer(&initialMessage, callObject)
 
 	mutex.Lock()
 	defer mutex.Unlock()
@@ -178,8 +181,8 @@ func processNextChunkMessage(message *kafka.Message) {
 	nextChunkMessage := NextChunkMessage{}
 	json.Unmarshal(message.Value, &nextChunkMessage)
 
-	mutex.Lock()
-	defer mutex.Unlock()
+	//mutex.Lock()
+	//defer mutex.Unlock()
 	scheduleAcrTimerById(nextChunkMessage.ChunkDurationInSeconds, nextChunkMessage.DialogId)
 }
 
@@ -189,6 +192,6 @@ func processCallReleaseMessage(message *kafka.Message) {
 	if err != nil {
 		fmt.Printf("Error occurred during handle release call")
 	}
-	fmt.Printf("Release call message received for dialog = %s", releaseCallMessage.DialogId)
-	releaseCallByDialogId(releaseCallMessage.DialogId)
+//	fmt.Printf("Release call message received for dialog = %s", releaseCallMessage.DialogId )
+//	releaseCallByDialogId(releaseCallMessage.DialogId)
 }
